@@ -1,0 +1,38 @@
+name: Build GangArena ASI
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-asi:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC x86 (32-bit for GTA SA 1.0 US / Win7+)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: Compile GangArena.asi (Win7 static build)
+        shell: cmd
+        run: |
+          if not exist build mkdir build
+          cl /nologo /LD /O1 /MT /std:c++17 /EHsc /Gy /DUNICODE /D_UNICODE /DWIN32 /D_WIN32_WINNT=0x0601 /DWINVER=0x0601 src\arena_mode.cpp src\cbug_trainer.cpp src\hud.cpp src\main.cpp /Fo:build\ /Fe:build\GangArena.asi /link user32.lib kernel32.lib /OPT:REF /OPT:ICF /SUBSYSTEM:WINDOWS,6.01
+
+      - name: Package release files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item build\GangArena.asi dist\
+          Copy-Item README.md dist\
+
+      - name: Upload GangArena.asi artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GangArena-ASI
+          path: dist/
